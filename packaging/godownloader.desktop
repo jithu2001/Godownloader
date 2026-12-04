@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Godownloader
+GenericName=Video Downloader
+Comment=Download videos from YouTube and most websites
+Exec=/opt/godownloader/godownloader
+Icon=godownloader
+Terminal=false
+Categories=AudioVideo;Video;Network;
+StartupNotify=false

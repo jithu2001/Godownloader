@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Godownloader</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f1f3f6; --border: #e3e6eb;
+    --text: #0f1419; --muted: #5b6573; --accent: #2563eb; --accent-hover: #1d4ed8;
+    --accent-soft: #2563eb14; --danger: #c62828; --danger-soft: #c628280f;
+    --success: #1b7f3b; --success-soft: #1b7f3b0f;
+    --shadow: 0 1px 2px #0f14190a, 0 4px 16px #0f14190a; --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0d10; --surface: #14171c; --surface-2: #1b1f26; --border: #262b33;
+      --text: #e8eaed; --muted: #98a2b0; --accent: #4f8cff; --accent-hover: #6b9dff;
+      --accent-soft: #4f8cff1f; --danger: #ff6b6b; --danger-soft: #ff6b6b14;
+      --success: #4cc77a; --success-soft: #4cc77a14; --shadow: 0 1px 2px #0006, 0 8px 24px #0004;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5;
+         font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         -webkit-font-smoothing: antialiased; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  [hidden] { display: none !important; }
+
+  header { border-bottom: 1px solid var(--border); background: var(--surface); }
+  .bar { max-width: 880px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 10px; }
+  .logo { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
+  .brand { font-weight: 650; letter-spacing: -.01em; }
+  .pill { margin-left: auto; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .ghost { height: 32px; padding: 0 12px; font: inherit; font-size: 13px; color: var(--muted); background: none;
+           border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+  .ghost:hover { color: var(--text); border-color: var(--muted); }
+  .ghost:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pill.off::before { background: var(--muted); }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+
+  main { max-width: 880px; margin: 0 auto; padding: 40px 24px 64px; display: grid; gap: 16px; }
+  h1 { margin: 0; font-size: 28px; line-height: 1.2; letter-spacing: -.02em; font-weight: 700; }
+  .lead { margin: 6px 0 24px; color: var(--muted); max-width: 60ch; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+          box-shadow: var(--shadow); padding: 20px; }
+
+  #lookup { display: flex; gap: 10px; }
+  .field { position: relative; flex: 1; }
+  .field svg { position: absolute; left: 14px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+  input[type=url] { width: 100%; height: 46px; padding: 0 14px 0 42px; font: inherit; color: inherit;
+         background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; transition: border-color .15s, box-shadow .15s; }
+  input[type=url]::placeholder { color: var(--muted); }
+  input[type=url]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); background: var(--surface); }
+
+  .btn { height: 46px; padding: 0 20px; border: 0; border-radius: 10px; font: inherit; font-weight: 600;
+         background: var(--accent); color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+         gap: 8px; white-space: nowrap; transition: background .15s; }
+  .btn:hover { background: var(--accent-hover); }
+  .btn:focus-visible, .opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn:disabled { opacity: .6; cursor: progress; }
+  .btn.busy::before { content: ""; width: 14px; height: 14px; border: 2px solid #fff6; border-top-color: #fff;
+                      border-radius: 50%; animation: spin .7s linear infinite; }
+  .btn.busy svg { display: none; }
+  @keyframes spin { to { rotate: 360deg; } }
+
+  #choices { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+  .media { position: relative; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+  .media.loading { background: linear-gradient(100deg, var(--surface-2) 30%, var(--border) 50%, var(--surface-2) 70%) 0 0 / 300% 100%;
+                   animation: shimmer 1.4s ease-in-out infinite; }
+  @keyframes shimmer { to { background-position: -150% 0; } }
+  .media svg { position: absolute; inset: 0; margin: auto; color: var(--muted); opacity: .5; }
+  #thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .meta { display: flex; flex-direction: column; min-width: 0; }
+  #title { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 650; overflow-wrap: anywhere;
+           display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #source { margin: 4px 0 16px; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; padding: 0; }
+  #list { border: 0; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; max-height: 236px; overflow-y: auto; }
+  .opt { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border);
+         border-radius: 10px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .opt:hover { border-color: var(--muted); }
+  .opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .opt input { accent-color: var(--accent); margin: 0; }
+  .opt b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  .opt small { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #dl { width: 100%; margin-top: auto; }
+
+  .progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  #pstate { font-weight: 600; }
+  #pct { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .track { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  #bar { height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width .4s ease; }
+  #prog.done #bar { background: var(--success); }
+  #prog.failed #bar { background: var(--danger); }
+  #pmeta { margin-top: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 1.5em; }
+
+  #msg { margin: 0; padding: 12px 16px; border-radius: 10px; font-size: 14px; }
+  #msg:empty { display: none; }
+  #msg.error { background: var(--danger-soft); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent); }
+  #msg.info { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+  #msg.success { background: var(--success-soft); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 30%, transparent); }
+
+  footer { text-align: center; font-size: 12px; color: var(--muted); padding-bottom: 32px; }
+
+  @media (max-width: 680px) {
+    main { padding-top: 24px; }
+    h1 { font-size: 23px; }
+    #lookup { flex-direction: column; }
+    #choices { grid-template-columns: 1fr; gap: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <span class="logo" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+    </span>
+    <span class="brand">Godownloader</span>
+    <span class="pill" id="status">Running locally</span>
+    <button id="quit" class="ghost" type="button" title="Stop downloads and close Godownloader">Quit</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h1>Download a video</h1>
+    <p class="lead">Paste a link to any page where a video plays, or use the browser extension on the page itself. Choose a quality and save it as MP4.</p>
+    <form id="lookup" class="card">
+      <div class="field">
+        <label for="url" class="sr-only">Video page link</label>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+        <input id="url" name="url" type="url" required placeholder="https://www.youtube.com/watch?v=…" autofocus autocomplete="off" spellcheck="false">
+      </div>
+      <button id="find" class="btn">Get qualities</button>
+    </form>
+  </section>
+
+  <form id="choices" class="card" hidden>
+    <div class="media" id="media">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></svg>
+      <img id="thumb" alt="" referrerpolicy="no-referrer" hidden>
+    </div>
+    <div class="meta">
+      <h2 id="title"></h2>
+      <p id="source"></p>
+      <fieldset id="list"><legend class="label">Quality</legend></fieldset>
+      <button id="dl" class="btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+        Download MP4
+      </button>
+    </div>
+  </form>
+
+  <section id="prog" class="card" hidden aria-label="Download progress">
+    <div class="progress-head"><span id="pstate">Starting…</span><span id="pct">0%</span></div>
+    <div class="track" role="progressbar" id="track" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="pstate"><div id="bar"></div></div>
+    <div id="pmeta"></div>
+  </section>
+
+  <p id="msg" role="status" aria-live="polite"></p>
+</main>
+<footer>Downloads run through yt-dlp on this computer. Only download videos you have the right to save.</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let link = "", opts = [], ref = "";
+
+const fmtSize = b => b >= 1e9 ? (b / 1e9).toFixed(2) + " GB" : (b / 1e6).toFixed(1) + " MB";
+const say = (t, kind = "info") => { $("msg").textContent = t; $("msg").className = kind; };
+const busy = (btn, on) => { btn.disabled = on; btn.classList.toggle("busy", on); };
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+
+async function post(path, data) {
+  const r = await fetch(path, { method: "POST", body: new URLSearchParams(data) });
+  if (!r.ok) throw new Error((await r.text()).trim());
+  return r.json();
+}
+
+function setProgress(pct, state, meta = "", cls = "") {
+  $("prog").className = "card " + cls;
+  $("bar").style.width = pct + "%";
+  $("track").setAttribute("aria-valuenow", Math.round(pct));
+  $("pct").textContent = pct.toFixed(pct < 100 ? 1 : 0) + "%";
+  $("pstate").textContent = state;
+  $("pmeta").textContent = meta;
+}
+
+$("lookup").onsubmit = async e => {
+  e.preventDefault();
+  link = $("url").value.trim();
+  ref = link === preset ? presetRef : ""; // referer belongs only to the link the extension sent
+  busy($("find"), true); $("choices").hidden = true; $("prog").hidden = true;
+  say("Looking up the video and its qualities…");
+  try {
+    const info = await post("/formats", { url: link, referer: ref });
+    opts = info.options; link = info.url; ref = info.referer;
+    $("title").textContent = info.title || "Untitled video";
+    $("source").textContent = host(ref || link);
+    // yt-dlp's thumbnail if it has one, else a frame grabbed by the server (takes a few seconds)
+    const img = $("thumb"), media = $("media");
+    img.hidden = true; media.classList.add("loading");
+    img.onload = () => { img.hidden = false; media.classList.remove("loading"); };
+    img.onerror = () => media.classList.remove("loading");
+    img.src = info.thumbnail || "/thumb?" + new URLSearchParams({ url: link, referer: ref });
+    $("list").querySelectorAll(".opt").forEach(l => l.remove());
+    opts.forEach((o, i) => {
+      const l = Object.assign(document.createElement("label"), { className: "opt" });
+      const r = Object.assign(document.createElement("input"), { type: "radio", name: "q", value: i, checked: i === 0 });
+      const name = Object.assign(document.createElement("b"), { textContent: o.label });
+      const size = Object.assign(document.createElement("small"), { textContent: o.size ? "≈ " + fmtSize(o.size) : "Size unknown" });
+      l.append(r, name);
+      if (i === 0 && opts.length > 1) l.append(Object.assign(document.createElement("span"), { className: "tag", textContent: "Best" }));
+      l.append(size);
+      $("list").append(l);
+    });
+    $("choices").hidden = false; say("");
+  } catch (err) { say(err.message || "Something went wrong. Check that the link is correct.", "error"); }
+  busy($("find"), false);
+};
+
+$("choices").onsubmit = async e => {
+  e.preventDefault();
+  const o = opts[new FormData($("choices")).get("q")];
+  busy($("dl"), true); say("");
+  $("prog").hidden = false; setProgress(0, "Starting " + o.label + " download…");
+  try {
+    const { id } = await post("/start", { url: link, referer: ref, format: o.format, size: o.size });
+    poll(id, o.label);
+  } catch (err) { say(err.message, "error"); $("prog").hidden = true; busy($("dl"), false); }
+};
+
+async function poll(id, label) {
+  let j;
+  try { j = await (await fetch("/progress?id=" + id)).json(); }
+  catch { say("Lost contact with the server. Is Godownloader still running?", "error"); busy($("dl"), false); return; }
+  if (j.status === "done") {
+    setProgress(100, "Download complete", "Saving to your Downloads folder…", "done");
+    say("Your " + label + " video is ready. Your browser is saving it now.", "success");
+    location.href = "/file?id=" + id;
+    busy($("dl"), false);
+  } else if (j.status === "error") {
+    setProgress(j.percent, "Download failed", "", "failed");
+    say("The download failed. Try a different quality, or check that the video still plays on the site.", "error");
+    busy($("dl"), false);
+  } else {
+    const merging = j.status === "merging";
+    setProgress(j.percent, merging ? "Merging video and audio…" : "Downloading " + label,
+      merging ? "Almost done" : j.speed ? fmtSize(j.speed) + "/s" : "Measuring speed…");
+    setTimeout(poll, 1000, id, label);
+  }
+}
+
+$("quit").onclick = async () => {
+  if (!confirm("Quit Godownloader? Downloads in progress will stop.")) return;
+  await fetch("/quit", { method: "POST" }).catch(() => {});
+  $("status").textContent = "Stopped"; $("status").classList.add("off"); $("quit").hidden = true;
+  document.querySelectorAll("main button, main input").forEach(el => el.disabled = true);
+  say("Godownloader has quit. You can close this window and start it again from your apps menu.");
+};
+
+// Opened from the browser extension with ?url=…: look up qualities right away.
+const params = new URLSearchParams(location.search), preset = params.get("url"), presetRef = params.get("referer") ?? "";
+if (preset) { $("url").value = preset; $("lookup").requestSubmit(); }
+// Sent here by a link on another website (see guard in app.go): prefill only, the user decides.
+else if (location.hash.length > 1) { $("url").value = new URLSearchParams(location.hash.slice(1)).get("url") ?? ""; history.replaceState(null, "", "/"); }
+</script>
+</body>
+</html>

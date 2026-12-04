@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Godownloader",
+  "version": "1.2",
+  "description": "Download the video on the current page with your local Godownloader server.",
+  "permissions": [
+    "webRequest",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "action": {
+    "default_title": "Download video from this page",
+    "default_icon": "icon.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "128": "icon.png"
+  }
+}
